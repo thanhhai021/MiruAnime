@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.miruanime.sample",
+  "name": "MiruAnime Sample Provider",
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "language": "vi",
+  "baseUrl": "https://example.org",
+  "capabilities": ["search", "anime_details", "episodes", "stream"],
+  "strategy": {
+    "type": "webview_or_recipe"
+  }
+}
