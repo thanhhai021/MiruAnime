@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "repository": {
+    "id": "community.miruanime",
+    "name": "MiruAnime Community Sources",
+    "homepage": "https://github.com/thanhhai021/MiruAnime"
+  },
+  "extensions": []
+}
