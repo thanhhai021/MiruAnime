@@ -1,10 +1,33 @@
 package app.miruanime.core.extension.runtime
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RepositoryIndexClientTest {
+    @Test
+    fun normalizesGithubRepositoryPageUrl() {
+        assertEquals(
+            "https://raw.githubusercontent.com/thanhhai021/MiruAnime/main/index.json",
+            RepositoryIndexClient.normalizeIndexUrl("https://github.com/thanhhai021/MiruAnime")
+        )
+    }
+
+    @Test
+    fun keepsDirectIndexUrl() {
+        val url = "https://sources.example/index.json"
+        assertEquals(url, RepositoryIndexClient.normalizeIndexUrl(url))
+    }
+
+    @Test
+    fun rejectsGithubUrlWithoutOwnerAndRepository() {
+        val result = runCatching {
+            RepositoryIndexClient.normalizeIndexUrl("https://github.com/thanhhai021")
+        }
+        assertTrue(result.isFailure)
+    }
+
     @Test
     fun verifiesSha256Digest() {
         val bytes = "MiruAnime extension".toByteArray()
