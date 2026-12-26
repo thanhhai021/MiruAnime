@@ -1,31 +1,33 @@
 # Extension Runtime Foundation
 
-The runtime now includes the first repository-index loading layer.
+The runtime now includes repository discovery and the first verified-manifest installation flow.
 
 ## Included
 
-- User-configured HTTPS repository records (add, list, enable/disable, remove).
+- User-configured HTTPS repositories stored in Room.
 - Catalog-entry validation for IDs, semantic versions, supported API versions, HTTPS manifest URLs, SHA-256 digests, languages, and declared domains.
-- A provider registry that supports registration, lookup, enable/disable, and removal.
-- Repository index JSON models and a strict schema-version-1 parser.
-- Relative manifest URL resolution against the index URL.
-- A bounded HTTPS index client with connection/read timeouts and a response-size limit.
-- SHA-256 digest helper for verifying downloaded package bytes.
+- A strict schema-version-1 repository index parser with relative manifest URL resolution.
+- A bounded HTTPS client with connection/read timeouts and a response-size limit.
+- SHA-256 verification for downloaded manifest bytes.
+- Manifest identity checks: ID, name, version, API version, and language must match the repository index.
+- Room persistence of installed manifest JSON, source URL, digest, version, and enabled state.
+- A Room 1-to-2 migration for existing installations.
+- Marketplace actions to install, disable, enable, and uninstall verified manifest records.
 
 ## Important execution note
 
-`RepositoryIndexClient.fetch` is blocking. Call it from a background thread or an IO dispatcher, never the Android main thread. It accepts HTTPS only and rejects redirects that end on HTTP.
+Network fetches are blocking and are called from an IO dispatcher. HTTPS is required and redirects ending on HTTP are rejected.
 
-## Local persistence
+## Security boundary
 
-The Android app now uses Room to persist repository records and installed-extension metadata. Repository entries can be enabled, disabled, or removed from the Marketplace screen. Catalog data is currently held in screen state and is fetched again when the user refreshes a repository.
+This milestone installs metadata only. It does **not** execute JavaScript, load Kotlin classes, or grant plugins direct Android access. The sample provider is intentionally not a working scraper. A future runtime must enforce domain-scoped network access and bounded execution before any provider code can run.
 
 ## Not included yet
 
-- Android UI for adding and browsing repositories.
-- Room persistence.
-- Full manifest JSON parsing and validation from downloaded bytes.
-- Package download, digest verification wired into an installer, atomic install, and rollback.
-- Sandboxed JavaScript execution and declarative extraction recipes.
+- Declarative search/details/episode/stream extraction recipes.
+- Sandboxed JavaScript execution.
+- Atomic package directory installation and rollback.
+- Provider runtime wiring to the anime catalog and player.
+- Automatic repository refresh and update notifications.
 
-The parser and client do not execute plugin code. A package must be downloaded and its bytes verified against the advertised SHA-256 before installation. Unknown permission names are ignored by this draft parser; stricter schema rules and unknown required capabilities will be handled in the next compatibility pass.
+Catalog entries are currently held in screen state and fetched again when a repository is refreshed. Installed manifests are persisted locally.
