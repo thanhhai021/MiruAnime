@@ -24,7 +24,7 @@ An Android anime and animation streaming client built around a source-independen
 | `:core:player` | Media3 playback and WebView handoff |
 | `:feature:*` | Home, search, details, watch, library, settings, marketplace |
 
-The first milestone is the architecture and extension contract. Playback, downloads, and source-specific scraping will be added incrementally.
+The initial Android app, extension API/runtime foundation, HTTPS repository catalog reader, and Room-backed repository list are in place. Package installation, JavaScript execution, playback, downloads, and source-specific scraping will be added incrementally.
 
 ## Extension tiers
 
