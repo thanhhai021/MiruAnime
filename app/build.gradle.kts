@@ -33,6 +33,7 @@ android {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:extension-api"))
+    implementation(project(":core:extension-runtime"))
 
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
