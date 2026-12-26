@@ -18,3 +18,4 @@ rootProject.name = "MiruAnime"
 include(":app")
 include(":core:model")
 include(":core:extension-api")
+include(":core:extension-runtime")
