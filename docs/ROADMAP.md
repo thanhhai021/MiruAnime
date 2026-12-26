@@ -9,7 +9,8 @@
 ## Milestone 1 — First runnable app
 - [x] Initial Compose marketplace screen for adding an HTTPS repository and viewing its catalog.
 - [ ] Full app navigation and polished marketplace UX.
-- [ ] Room database for library and watch history.
+- [x] Room database foundation for extension repositories and installed-extension metadata.
+- [ ] Room database for anime library and watch history.
 - [x] In-memory repository manager (add, list, enable, disable, remove).
 - [x] HTTPS index fetch with timeouts and response-size limits.
 - [ ] Room persistence.
