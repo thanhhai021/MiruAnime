@@ -375,11 +375,11 @@ private fun RepositoryCard(
             Text(repository.indexUrl, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = onRefresh, enabled = !refreshing, Modifier.weight(1f)) { Text("Refresh") }
-                OutlinedButton(onClick = onToggle, Modifier.weight(1f)) {
+                Button(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.weight(1f)) { Text("Refresh") }
+                OutlinedButton(onClick = onToggle, modifier = Modifier.weight(1f)) {
                     Text(if (repository.enabled) "Disable" else "Enable")
                 }
-                TextButton(onClick = onRemove, Modifier.weight(1f)) {
+                TextButton(onClick = onRemove, modifier = Modifier.weight(1f)) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
                 }
             }
