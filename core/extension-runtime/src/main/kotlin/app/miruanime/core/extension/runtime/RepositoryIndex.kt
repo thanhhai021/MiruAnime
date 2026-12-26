@@ -75,6 +75,15 @@ class RepositoryIndexParser {
                 permissions = permissions
             )
         }
+        val validator = ExtensionManifestValidator()
+        entries.forEach { entry ->
+            when (val validation = validator.validate(entry)) {
+                ManifestValidation.Valid -> Unit
+                is ManifestValidation.Invalid -> error(
+                    "Invalid extension ${entry.id}: ${validation.reasons.joinToString()}"
+                )
+            }
+        }
         LoadedRepositoryIndex(dto.repository, entries)
     }
 
