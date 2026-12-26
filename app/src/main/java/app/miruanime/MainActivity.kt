@@ -21,12 +21,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.miruanime.core.extension.runtime.ExtensionCatalogEntry
@@ -56,7 +62,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    MarketplaceScreen(database)
+                    MiruAnimeApp(database)
                 }
             }
         }
@@ -392,5 +398,212 @@ private fun MetaPill(text: String) {
     Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
         Text(text, Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+    }
+}
+
+
+private data class AppDestination(val label: String, val symbol: String)
+
+@Composable
+private fun MiruAnimeApp(database: MiruAnimeDatabase) {
+    val destinations = listOf(
+        AppDestination("Trang chủ", "⌂"),
+        AppDestination("Tìm kiếm", "⌕"),
+        AppDestination("Extensions", "◇"),
+        AppDestination("Cá nhân", "○")
+    )
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    androidx.compose.material3.Scaffold(
+        bottomBar = {
+            NavigationBar {
+                destinations.forEachIndexed { index, destination ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = { Text(destination.symbol, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(destination.label) }
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
+            when (selectedTab) {
+                0 -> HomeScreen(
+                    onBrowseExtensions = { selectedTab = 2 },
+                    onSearch = { selectedTab = 1 }
+                )
+                1 -> SearchLandingScreen(onBrowseExtensions = { selectedTab = 2 })
+                2 -> MarketplaceScreen(database)
+                else -> ProfileLandingScreen(onBrowseExtensions = { selectedTab = 2 })
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(onBrowseExtensions: () -> Unit, onSearch: () -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("MiruAnime", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("ANIME • MOVIES • SERIES", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Text("M", Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        }
+        item {
+            androidx.compose.material3.OutlinedTextField(
+                value = "",
+                onValueChange = {},
+                modifier = Modifier.fillMaxWidth(),
+                readOnly = true,
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("Tìm anime, phim, nhân vật…") },
+                trailingIcon = { Text("⌕", Modifier.padding(end = 14.dp), style = MaterialTheme.typography.titleLarge) }
+            )
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    MaterialTheme.colorScheme.tertiaryContainer,
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                )
+                            )
+                        )
+                        .padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("YOUR ANIME UNIVERSE", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("Khám phá thế giới anime của bạn",
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Kết nối nguồn nội dung để tìm kiếm, khám phá và xem anime từ nhiều website.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = onBrowseExtensions, shape = RoundedCornerShape(14.dp)) {
+                        Text("Khám phá nguồn anime  →")
+                    }
+                }
+            }
+        }
+        item {
+            SectionHeading("Khám phá", 4, "Các khu vực chính của MiruAnime.")
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HomeCategoryCard("Đang phát", "▶", Modifier.weight(1f), onSearch)
+                    HomeCategoryCard("Mùa mới", "✦", Modifier.weight(1f), onSearch)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HomeCategoryCard("Phim anime", "▣", Modifier.weight(1f), onSearch)
+                    HomeCategoryCard("Thể loại", "☷", Modifier.weight(1f), onSearch)
+                }
+            }
+        }
+        item {
+            SectionHeading("Nguồn anime", 0, "Nội dung sẽ xuất hiện khi bạn cài provider tương thích.")
+        }
+        item {
+            EmptyState(
+                "Chưa có dữ liệu anime",
+                "Marketplace hiện có thể cài manifest, nhưng provider scraper và catalog chưa được kết nối. Hãy thêm nguồn; phần tìm kiếm và danh sách anime sẽ hoạt động khi Provider Engine hoàn tất."
+            )
+        }
+        item {
+            OutlinedButton(onClick = onSearch, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)) {
+                Text("Mở tìm kiếm")
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCategoryCard(title: String, symbol: String, modifier: Modifier, onClick: () -> Unit) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(symbol, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun SearchLandingScreen(onBrowseExtensions: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text("Tìm kiếm", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Tìm anime từ tất cả provider đã bật.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.OutlinedTextField(
+            value = query, onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            placeholder = { Text("Nhập tên anime…") }
+        )
+        EmptyState(
+            "Chưa có provider tìm kiếm",
+            if (query.isBlank()) "Cài đặt một nguồn anime có hỗ trợ search để bắt đầu."
+            else "Đã nhập “" + query + "”. Chức năng tìm kiếm sẽ khả dụng khi Provider Engine được kết nối."
+        )
+        Button(onClick = onBrowseExtensions, modifier = Modifier.fillMaxWidth()) {
+            Text("Mở Extension Marketplace")
+        }
+    }
+}
+
+@Composable
+private fun ProfileLandingScreen(onBrowseExtensions: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Cá nhân", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        EmptyState(
+            "Không gian cá nhân",
+            "Lịch sử xem, danh sách yêu thích, tiếp tục xem và cài đặt tài khoản sẽ được bổ sung ở các bước tiếp theo."
+        )
+        OutlinedButton(onClick = onBrowseExtensions, modifier = Modifier.fillMaxWidth()) {
+            Text("Quản lý Extensions")
+        }
     }
 }
