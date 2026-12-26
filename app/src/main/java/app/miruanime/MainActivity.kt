@@ -82,7 +82,7 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
             onValueChange = { indexUrl = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Repository index URL") },
-            placeholder = { Text("https://example.org/index.json") },
+            placeholder = { Text("https://github.com/owner/repository or direct index.json URL") },
             singleLine = true
         )
         Button(
@@ -92,16 +92,18 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
                     status = "Fetching repository index…"
                     entries = emptyList()
                     val result = withContext(Dispatchers.IO) {
-                        RepositoryIndexClient().fetch(indexUrl)
-                            .mapCatching { raw ->
-                                RepositoryIndexParser().parse(raw, indexUrl).getOrThrow()
-                            }
+                        runCatching {
+                            val resolvedUrl = RepositoryIndexClient.normalizeIndexUrl(indexUrl)
+                            val raw = RepositoryIndexClient().fetch(resolvedUrl).getOrThrow()
+                            val loaded = RepositoryIndexParser().parse(raw, resolvedUrl).getOrThrow()
+                            resolvedUrl to loaded
+                        }
                     }
-                    result.onSuccess { loaded ->
+                    result.onSuccess { (resolvedUrl, loaded) ->
                         val repository = ExtensionRepositoryEntity(
                             id = loaded.repository.id,
                             name = loaded.repository.name,
-                            indexUrl = indexUrl,
+                            indexUrl = resolvedUrl,
                             enabled = true
                         )
                         dao.upsertRepository(repository)
