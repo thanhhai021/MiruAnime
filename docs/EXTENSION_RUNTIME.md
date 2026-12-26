@@ -16,6 +16,10 @@ The runtime now includes the first repository-index loading layer.
 
 `RepositoryIndexClient.fetch` is blocking. Call it from a background thread or an IO dispatcher, never the Android main thread. It accepts HTTPS only and rejects redirects that end on HTTP.
 
+## Local persistence
+
+The Android app now uses Room to persist repository records and installed-extension metadata. Repository entries can be enabled, disabled, or removed from the Marketplace screen. Catalog data is currently held in screen state and is fetched again when the user refreshes a repository.
+
 ## Not included yet
 
 - Android UI for adding and browsing repositories.
