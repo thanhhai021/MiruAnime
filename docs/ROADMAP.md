@@ -7,12 +7,14 @@
 - [x] Add normalized domain models and provider interfaces.
 
 ## Milestone 1 — First runnable app
-- [ ] Compose app shell and navigation.
+- [x] Initial Compose marketplace screen for adding an HTTPS repository and viewing its catalog.
+- [ ] Full app navigation and polished marketplace UX.
 - [ ] Room database for library and watch history.
 - [x] In-memory repository manager (add, list, enable, disable, remove).
-- [ ] HTTPS index refresh and Room persistence.
+- [x] HTTPS index fetch with timeouts and response-size limits.
+- [ ] Room persistence.
 - [x] Initial provider metadata validation and in-memory registry.
-- [ ] Strict JSON decoding and schema validation.
+- [x] Strict JSON decoding and schema-version validation.
 - [ ] One test fixture provider using deterministic mock data.
 
 ## Milestone 2 — Anime discovery
