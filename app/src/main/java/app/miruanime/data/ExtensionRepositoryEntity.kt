@@ -19,5 +19,8 @@ data class InstalledExtensionEntity(
     val version: String,
     val repositoryId: String,
     val enabled: Boolean = true,
-    val installedAtEpochMillis: Long = System.currentTimeMillis()
+    val installedAtEpochMillis: Long = System.currentTimeMillis(),
+    val manifestUrl: String,
+    val manifestSha256: String,
+    val manifestJson: String
 )
