@@ -18,7 +18,8 @@ data class ExtensionCatalogEntry(
     val sha256: String,
     val language: String,
     val domains: Set<String>,
-    val permissions: Set<ExtensionPermission>
+    val permissions: Set<ExtensionPermission>,
+    val description: String = ""
 )
 
 enum class ExtensionPermission {
