@@ -72,7 +72,8 @@ class RepositoryIndexParser {
                 sha256 = entry.sha256,
                 language = entry.language,
                 domains = entry.domains,
-                permissions = permissions
+                permissions = permissions,
+                description = entry.description
             )
         }
         val validator = ExtensionManifestValidator()
