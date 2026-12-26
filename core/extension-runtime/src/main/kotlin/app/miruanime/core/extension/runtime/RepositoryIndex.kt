@@ -1,7 +1,7 @@
 package app.miruanime.core.extension.runtime
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 
 @Serializable
 data class RepositoryIndexDto(
