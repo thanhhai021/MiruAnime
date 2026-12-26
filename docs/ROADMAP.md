@@ -3,14 +3,16 @@
 ## Milestone 0 — Foundation
 - [x] Define product goals and module boundaries.
 - [x] Draft extension repository and provider contracts.
-- [ ] Add Android Gradle project and CI-independent local build baseline.
-- [ ] Add normalized domain models and provider interfaces.
+- [x] Add Android Gradle project and Gradle wrapper (local build verification remains developer-run).
+- [x] Add normalized domain models and provider interfaces.
 
 ## Milestone 1 — First runnable app
 - [ ] Compose app shell and navigation.
 - [ ] Room database for library and watch history.
-- [ ] Extension repository manager (add, refresh, enable, disable, remove).
-- [ ] Declarative provider validation and registry.
+- [x] In-memory repository manager (add, list, enable, disable, remove).
+- [ ] HTTPS index refresh and Room persistence.
+- [x] Initial provider metadata validation and in-memory registry.
+- [ ] Strict JSON decoding and schema validation.
 - [ ] One test fixture provider using deterministic mock data.
 
 ## Milestone 2 — Anime discovery
