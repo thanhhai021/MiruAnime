@@ -29,9 +29,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.miruanime.core.extension.runtime.ExtensionPackageInstaller
 import app.miruanime.core.extension.runtime.RepositoryIndexClient
 import app.miruanime.core.extension.runtime.RepositoryIndexParser
 import app.miruanime.data.ExtensionRepositoryEntity
+import app.miruanime.data.InstalledExtensionEntity
 import app.miruanime.data.MiruAnimeDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,14 +60,16 @@ class MainActivity : ComponentActivity() {
 private fun MarketplaceScreen(database: MiruAnimeDatabase) {
     var indexUrl by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
+    var busyExtensionId by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("Add an HTTPS repository URL to discover anime sources.") }
+    var catalogRepositoryId by remember { mutableStateOf("") }
     var entries by remember {
         mutableStateOf(emptyList<app.miruanime.core.extension.runtime.ExtensionCatalogEntry>())
     }
-    val repositories by database.extensionDao().observeRepositories()
-        .collectAsState(initial = emptyList())
-    val scope = rememberCoroutineScope()
     val dao = database.extensionDao()
+    val scope = rememberCoroutineScope()
+    val repositories by dao.observeRepositories().collectAsState(initial = emptyList())
+    val installed by dao.observeInstalledExtensions().collectAsState(initial = emptyList())
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
@@ -74,7 +78,7 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
         Text("MiruAnime", style = MaterialTheme.typography.headlineLarge)
         Text("Extension Marketplace", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Repositories are stored locally and remain available after restarting the app.",
+            "Repositories are stored locally. Installations are verified and saved on this device.",
             style = MaterialTheme.typography.bodyMedium
         )
         OutlinedTextField(
@@ -82,7 +86,7 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
             onValueChange = { indexUrl = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Repository index URL") },
-            placeholder = { Text("https://github.com/owner/repository or direct index.json URL") },
+            placeholder = { Text("GitHub repository URL or direct index.json URL") },
             singleLine = true
         )
         Button(
@@ -90,7 +94,6 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
                 scope.launch {
                     isLoading = true
                     status = "Fetching repository index…"
-                    entries = emptyList()
                     val result = withContext(Dispatchers.IO) {
                         runCatching {
                             val resolvedUrl = RepositoryIndexClient.normalizeIndexUrl(indexUrl)
@@ -100,13 +103,15 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
                         }
                     }
                     result.onSuccess { (resolvedUrl, loaded) ->
-                        val repository = ExtensionRepositoryEntity(
-                            id = loaded.repository.id,
-                            name = loaded.repository.name,
-                            indexUrl = resolvedUrl,
-                            enabled = true
+                        dao.upsertRepository(
+                            ExtensionRepositoryEntity(
+                                id = loaded.repository.id,
+                                name = loaded.repository.name,
+                                indexUrl = resolvedUrl,
+                                enabled = true
+                            )
                         )
-                        dao.upsertRepository(repository)
+                        catalogRepositoryId = loaded.repository.id
                         entries = loaded.extensions
                         status = "Loaded ${loaded.extensions.size} extension(s) from ${loaded.repository.name}."
                         indexUrl = ""
@@ -118,45 +123,64 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
             },
             enabled = !isLoading && indexUrl.startsWith("https://") && indexUrl.isNotBlank()
         ) {
-            Text(if (isLoading) "Loading…" else "Add repository")
+            Text(if (isLoading) "Loading…" else "Add / Refresh repository")
         }
 
-        if (isLoading) {
+        if (isLoading || busyExtensionId != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator()
-                Text(status)
+                Text(if (busyExtensionId != null) "Verifying and installing extension…" else status)
             }
         } else {
             Text(status, style = MaterialTheme.typography.bodySmall)
         }
 
-        Text("Repositories (${repositories.size})", style = MaterialTheme.typography.titleMedium)
-        if (repositories.isEmpty()) {
-            Text("No repositories added yet.", style = MaterialTheme.typography.bodySmall)
+        Text("Available extensions (${entries.size})", style = MaterialTheme.typography.titleMedium)
+        if (entries.isEmpty()) {
+            Text("Refresh a repository to load its catalog.", style = MaterialTheme.typography.bodySmall)
         } else {
             LazyColumn(
-                modifier = Modifier.weight(1f, fill = true),
+                modifier = Modifier.weight(1f, fill = false).height(220.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(repositories, key = { it.id }) { repository ->
+                items(entries, key = { it.id }) { entry ->
+                    val isInstalled = installed.any { it.id == entry.id && it.version == entry.version }
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(repository.name, style = MaterialTheme.typography.titleSmall)
-                            Text(repository.indexUrl, style = MaterialTheme.typography.bodySmall)
-                            Text(if (repository.enabled) "Enabled" else "Disabled")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = {
+                            Text(entry.name, style = MaterialTheme.typography.titleSmall)
+                            Text("${entry.id} · v${entry.version} · API ${entry.apiVersion}")
+                            Text("Language: ${entry.language}")
+                            Text("Domains: ${entry.domains.joinToString()}")
+                            Button(
+                                onClick = {
                                     scope.launch {
-                                        dao.setRepositoryEnabled(repository.id, !repository.enabled)
+                                        busyExtensionId = entry.id
+                                        val result = withContext(Dispatchers.IO) {
+                                            ExtensionPackageInstaller().downloadAndVerify(entry)
+                                        }
+                                        result.onSuccess { manifest ->
+                                            dao.upsertInstalledExtension(
+                                                InstalledExtensionEntity(
+                                                    id = manifest.id,
+                                                    name = manifest.name,
+                                                    version = manifest.version,
+                                                    repositoryId = catalogRepositoryId,
+                                                    enabled = true,
+                                                    manifestUrl = entry.manifestUrl,
+                                                    manifestSha256 = manifest.sha256,
+                                                    manifestJson = manifest.rawJson
+                                                )
+                                            )
+                                            status = "Verified and installed ${manifest.name}."
+                                        }.onFailure { error ->
+                                            status = error.message ?: "Installation failed."
+                                        }
+                                        busyExtensionId = null
                                     }
-                                }) {
-                                    Text(if (repository.enabled) "Disable" else "Enable")
-                                }
-                                Button(onClick = {
-                                    scope.launch { dao.deleteRepository(repository.id) }
-                                }) {
-                                    Text("Remove")
-                                }
+                                },
+                                enabled = busyExtensionId == null && !isInstalled
+                            ) {
+                                Text(if (isInstalled) "Installed" else "Install")
                             }
                         }
                     }
@@ -164,29 +188,77 @@ private fun MarketplaceScreen(database: MiruAnimeDatabase) {
             }
         }
 
-        if (entries.isNotEmpty()) {
-            Text("Available extensions from last refresh", style = MaterialTheme.typography.titleMedium)
+        Text("Installed extensions (${installed.size})", style = MaterialTheme.typography.titleMedium)
+        if (installed.isEmpty()) {
+            Text("No extensions installed.", style = MaterialTheme.typography.bodySmall)
+        } else {
             LazyColumn(
                 modifier = Modifier.weight(1f, fill = true),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(entries, key = { it.id }) { entry ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(entry.name, style = MaterialTheme.typography.titleSmall)
-                            Text("${entry.id} · v${entry.version} · API ${entry.apiVersion}")
-                            Text("Language: ${entry.language}")
-                            Text("Domains: ${entry.domains.joinToString()}")
+                items(installed, key = { it.id }) { extension ->
+                    InstalledExtensionCard(
+                        extension = extension,
+                        onToggle = {
+                            scope.launch {
+                                dao.setExtensionEnabled(extension.id, !extension.enabled)
+                            }
+                        },
+                        onRemove = {
+                            scope.launch { dao.deleteInstalledExtension(extension.id) }
+                        }
+                    )
+                }
+            }
+        }
+
+        Text("Repositories (${repositories.size})", style = MaterialTheme.typography.titleMedium)
+        repositories.forEach { repository ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(repository.name, style = MaterialTheme.typography.titleSmall)
+                    Text(repository.indexUrl, style = MaterialTheme.typography.bodySmall)
+                    Text(if (repository.enabled) "Enabled" else "Disabled")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            scope.launch {
+                                dao.setRepositoryEnabled(repository.id, !repository.enabled)
+                            }
+                        }) {
+                            Text(if (repository.enabled) "Disable" else "Enable")
+                        }
+                        Button(onClick = {
+                            scope.launch { dao.deleteRepository(repository.id) }
+                        }) {
+                            Text("Remove")
                         }
                     }
                 }
             }
-        } else {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "Catalog entries are displayed after a successful repository refresh. Plugin installation is the next milestone.",
-                style = MaterialTheme.typography.bodySmall
-            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun InstalledExtensionCard(
+    extension: InstalledExtensionEntity,
+    onToggle: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(extension.name, style = MaterialTheme.typography.titleSmall)
+            Text("${extension.id} · v${extension.version}")
+            Text(if (extension.enabled) "Enabled" else "Disabled")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onToggle) {
+                    Text(if (extension.enabled) "Disable" else "Enable")
+                }
+                Button(onClick = onRemove) {
+                    Text("Uninstall")
+                }
+            }
         }
     }
 }
