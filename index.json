@@ -5,5 +5,22 @@
     "name": "MiruAnime Community Sources",
     "homepage": "https://github.com/thanhhai021/MiruAnime"
   },
-  "extensions": []
+  "extensions": [
+    {
+      "id": "demo.miruanime.sample",
+      "version": "1.0.0",
+      "apiVersion": "1",
+      "name": "MiruAnime Sample Provider",
+      "description": "Demo manifest to verify repository catalog loading. Not a working anime scraper yet.",
+      "language": "vi",
+      "manifest": "extensions/demo-sample/manifest.json",
+      "sha256": "c6d55c025d12ccfe79fdf7afe2c1fffbb62b509c7b70d8a4f339fa9689b0320f",
+      "permissions": [
+        "network"
+      ],
+      "domains": [
+        "example.org"
+      ]
+    }
+  ]
 }
