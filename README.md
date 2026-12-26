@@ -38,4 +38,4 @@ A plugin must declare its API compatibility, capabilities, domains, and permissi
 
 Open the project in the current stable Android Studio. The Gradle wrapper and dependency versions will be pinned as the Android build baseline is finalized.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/EXTENSION_SPEC.md](docs/EXTENSION_SPEC.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/EXTENSION_SPEC.md](docs/EXTENSION_SPEC.md), and [docs/EXTENSION_RUNTIME.md](docs/EXTENSION_RUNTIME.md).
