@@ -1,5 +1,6 @@
 package app.miruanime.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -20,7 +21,7 @@ data class InstalledExtensionEntity(
     val repositoryId: String,
     val enabled: Boolean = true,
     val installedAtEpochMillis: Long = System.currentTimeMillis(),
-    val manifestUrl: String,
-    val manifestSha256: String,
-    val manifestJson: String
+    @ColumnInfo(defaultValue = "''") val manifestUrl: String,
+    @ColumnInfo(defaultValue = "''") val manifestSha256: String,
+    @ColumnInfo(defaultValue = "''") val manifestJson: String
 )
