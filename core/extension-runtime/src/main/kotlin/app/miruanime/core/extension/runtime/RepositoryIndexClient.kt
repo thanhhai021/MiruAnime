@@ -15,12 +15,13 @@ class RepositoryIndexClient(
     private val maxResponseBytes: Int = 1_048_576
 ) {
     fun fetch(indexUrl: String): Result<String> = runCatching {
-        val uri = URI(indexUrl)
+        val resolvedIndexUrl = normalizeIndexUrl(indexUrl)
+        val uri = URI(resolvedIndexUrl)
         require(uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()) {
             "Repository URL must use HTTPS."
         }
 
-        val connection = (URL(indexUrl).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(resolvedIndexUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = connectTimeoutMs
             readTimeout = readTimeoutMs
@@ -60,6 +61,32 @@ class RepositoryIndexClient(
     }
 
     companion object {
+        /**
+         * Accepts a direct index URL or a GitHub repository page URL.
+         * GitHub repository URLs are mapped to the root index.json on the main branch.
+         */
+        fun normalizeIndexUrl(input: String): String {
+            val uri = URI(input.trim())
+            require(uri.scheme.equals("https", ignoreCase = true)) {
+                "Repository URL must use HTTPS."
+            }
+            require(!uri.host.isNullOrBlank()) { "Repository URL is invalid." }
+
+            if (!uri.host.equals("github.com", ignoreCase = true)) return uri.toString()
+
+            val parts = uri.path.trim('/').split('/').filter { it.isNotBlank() }
+            require(parts.size == 2) {
+                "Enter a GitHub repository URL (https://github.com/owner/repository) or a direct index.json URL."
+            }
+            val owner = parts[0]
+            val repository = parts[1].removeSuffix(".git")
+            require(owner.matches(Regex("^[A-Za-z0-9-]+$")) &&
+                repository.matches(Regex("^[A-Za-z0-9_.-]+$"))) {
+                "GitHub repository URL is invalid."
+            }
+            return "https://raw.githubusercontent.com/$owner/$repository/main/index.json"
+        }
+
         fun sha256(bytes: ByteArray): String =
             MessageDigest.getInstance("SHA-256")
                 .digest(bytes)
